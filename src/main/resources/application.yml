@@ -1,0 +1,145 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: lawyer-conversations-api
+              uri: lb://MY-LAWYER-FRIEND
+              predicates:
+                - Path=/api/conversations/**
+
+            - id: lawyer-api
+              uri: lb://MY-LAWYER-FRIEND
+              predicates:
+                - Path=/api/auth/**,/api/lawyers/**,/api/consultations/**
+
+            - id: lawyer-chat-websocket
+              uri: lb:ws://MY-LAWYER-FRIEND
+              predicates:
+                - Path=/ws,/ws/**
+
+            - id: lawyer-page
+              uri: lb://MY-LAWYER-FRIEND
+              predicates:
+                - Path=/,/welcome,/home,/welcome.html,/home.html,/css/**,/js/**,/webjars/**
+
+            - id: local-test02-api
+              uri: lb://LOCAL-TEST02
+              predicates:
+                - Path=/api/armstrong/**,/api/redis/**,/hello
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@remoteAddressKeyResolver}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: ratelimit-fixed-window
+              uri: lb://LOCAL-TEST02
+              predicates:
+                - Path=/api/ratelimit/fixed-window
+              filters:
+                - StripPrefix=1
+                - name: RateLimitDemo
+                  args:
+                    strategy: FIXED_WINDOW
+                    limit: 5
+                    windowMillis: 10000
+
+            - id: ratelimit-sliding-window
+              uri: lb://LOCAL-TEST02
+              predicates:
+                - Path=/api/ratelimit/sliding-window
+              filters:
+                - StripPrefix=1
+                - name: RateLimitDemo
+                  args:
+                    strategy: SLIDING_WINDOW
+                    limit: 5
+                    windowMillis: 10000
+
+            - id: ratelimit-leaky-bucket
+              uri: lb://LOCAL-TEST02
+              predicates:
+                - Path=/api/ratelimit/leaky-bucket
+              filters:
+                - StripPrefix=1
+                - name: RateLimitDemo
+                  args:
+                    strategy: LEAKY_BUCKET
+                    capacity: 5
+                    leakIntervalMillis: 2000
+
+            - id: ratelimit-concurrency
+              uri: lb://LOCAL-TEST02
+              predicates:
+                - Path=/api/ratelimit/concurrency
+              filters:
+                - StripPrefix=1
+                - name: RateLimitDemo
+                  args:
+                    strategy: CONCURRENCY
+                    concurrencyLimit: 2
+
+            - id: ratelimit-local-token-bucket
+              uri: lb://LOCAL-TEST02
+              predicates:
+                - Path=/api/ratelimit/local-token-bucket
+              filters:
+                - StripPrefix=1
+                - name: RateLimitDemo
+                  args:
+                    strategy: LOCAL_TOKEN_BUCKET
+                    capacity: 5
+                    refillIntervalMillis: 2000
+
+            - id: ratelimit-tiered
+              uri: lb://LOCAL-TEST02
+              predicates:
+                - Path=/api/ratelimit/tiered
+              filters:
+                - StripPrefix=1
+                - name: RateLimitDemo
+                  args:
+                    strategy: TIERED
+                    globalLimit: 20
+                    perUserLimit: 3
+                    windowMillis: 10000
+
+            # ===== 电商微服务路由（前端经 8088 统一入口） =====
+            - id: mall-order-api
+              uri: lb://order-service
+              predicates:
+                - Path=/api/v1/sales-orders/**
+
+            - id: mall-inventory-api
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/v1/sku-stock/**
+
+            - id: mall-member-api
+              uri: lb://member-point-service
+              predicates:
+                - Path=/api/v1/accounts/**,/api/v1/redemptions/**
+
+            - id: mall-coupon-api
+              uri: lb://coupon-service
+              predicates:
+                - Path=/api/v1/coupons/**
+
+            - id: mall-product-api
+              uri: lb://product-service
+              predicates:
+                - Path=/api/v1/products/**,/api/v1/categories/**
+
+            - id: mall-cart-api
+              uri: lb://cart-service
+              predicates:
+                - Path=/api/v1/cart/**
+
+            - id: mall-auth-api
+              uri: lb://member-point-service
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/addresses/**
